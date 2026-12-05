@@ -41,3 +41,87 @@ smartbus-dhaka/
 │   └── database.sql    # Database schema & pre-seeded Dhaka routes/buses/users
 ├── index.html          # Main application UI (Passenger, Operator, Admin portals)
 └── README.md           # Project documentation & local installation guide
+```
+
+---
+
+## 3. Local Installation Guide
+
+### Option A: Windows (Using XAMPP)
+
+1. **Install XAMPP**
+   * Download and install [XAMPP](https://www.apachefriends.org/) (default installation with Apache, MySQL, PHP, and phpMyAdmin).
+2. **Clone or Download the Repository**
+   * Open your XAMPP `htdocs` folder (e.g., `C:\xampp\htdocs\` or `H:\xampp\htdocs\`).
+   * Clone this repository into `htdocs`:
+     ```bash
+     git clone https://github.com/MTK727/smartbus-dhaka.git
+     ```
+     *(Or download the ZIP from GitHub, extract it, and place the `smartbus-dhaka` folder inside `htdocs`.)*
+3. **Start Apache & MySQL**
+   * Open the **XAMPP Control Panel** and click **Start** next to **Apache** and **MySQL** until both turn green.
+4. **Import the Database**
+   * Open your browser and go to `http://localhost/phpmyadmin`.
+   * Click the **Import** tab at the top.
+   * Click **Choose File** and select `smartbus-dhaka/sql/database.sql`.
+   * Scroll down and click **Import** (or **Go**).
+   * Verify that the database `smartbus_db` appears in the left sidebar with 6 tables (`users`, `routes`, `buses`, `seats`, `reservations`, `sos_alerts`).
+5. **Verify Database Credentials**
+   * Open `api/db.php` and confirm the default XAMPP credentials match your setup:
+     ```php
+     $host = "localhost";
+     $user = "root";
+     $pass = "";
+     $dbname = "smartbus_db";
+     ```
+6. **Run the Application**
+   * Open your browser and visit:
+     ```text
+     http://localhost/smartbus-dhaka/
+     ```
+
+---
+
+### Option B: Linux / Ubuntu (Using LAMP Stack)
+
+1. **Install Apache, MySQL, and PHP**
+   ```bash
+   sudo apt update
+   sudo apt install apache2 mysql-server php libapache2-mod-php php-mysql -y
+   sudo service apache2 restart
+   ```
+2. **Clone the Repository into Apache Web Root**
+   ```bash
+   cd /var/www/html/
+   sudo git clone https://github.com/MTK727/smartbus-dhaka.git
+   sudo chown -R $USER:$USER /var/www/html/smartbus-dhaka
+   ```
+3. **Import the Database**
+   ```bash
+   sudo mysql < /var/www/html/smartbus-dhaka/sql/database.sql
+   ```
+4. **Configure Database Credentials**
+   * Update `$user` and `$pass` inside `api/db.php` to match your MySQL user credentials.
+5. **Run the Application**
+   * Open your browser and visit `http://localhost/smartbus-dhaka/`.
+
+---
+
+## 4. How to Test the Application
+1. **Passenger Portal (Default Tab):**
+   * Click any active bus card (e.g., *Uttara - Motijheel Express*) to view its live position on the Dhaka map.
+   * Click any available **pink (Women-Only)** or **grey (General)** seat to book it atomically and generate a **Digital QR Boarding Pass**.
+   * Click **TRIGGER EMERGENCY SOS** to send a live emergency alert with the bus's coordinates.
+2. **Operator GPS Simulator Tab:**
+   * Select a bus, enter new Dhaka coordinates (e.g., `23.7509`, `90.3935` for Farmgate) and an updated ETA, then click **Push Live GPS Update**. Switch back to the Passenger Portal to see the map marker move.
+3. **Admin Dashboard Tab:**
+   * View all newly confirmed seat reservations (with QR codes) and incoming SOS alerts in real time.
+
+---
+
+## 5. Pre-Seeded Demo Accounts (Reference)
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| Passenger | `passenger@smartbus.com` | `123456` |
+| Operator | `operator@smartbus.com` | `123456` |
+| Admin | `admin@smartbus.com` | `123456` |
