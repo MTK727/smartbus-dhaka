@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartBus Dhaka — Cloud Realtime Bus Ticketing</title>
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { margin: 0; background: #f4f6f9; color: #222; }
+        header { background: #1e293b; color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        header h1 { margin: 0; font-size: 1.3rem; }
+        .tabs button { background: #334155; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; margin-left: 6px; }
+        .tabs button.active { background: #2563eb; }
+        .container { max-width: 1150px; margin: 20px auto; padding: 0 16px; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+        @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+        .card { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
+        #map { height: 340px; width: 100%; border-radius: 8px; }
+        .bus-item { border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .bus-item:hover, .bus-item.selected { border-color: #2563eb; background: #eff6ff; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-pink { background: #fce7f3; color: #9d174d; }
+        .seat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+        .seat { padding: 12px 6px; text-align: center; border-radius: 6px; font-weight: bold; cursor: pointer; border: 2px solid transparent; }
+        .seat.available { background: #e2e8f0; color: #1e293b; }
+        .seat.women { background: #fbcfe8; color: #831843; border-color: #f472b6; }
+        .seat.booked { background: #94a3b8; color: #fff; cursor: not-allowed; opacity: 0.6; }
+        .btn { padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; color: #fff; }
+        .btn-primary { background: #2563eb; }
+        .btn-danger { background: #dc2626; width: 100%; margin-top: 10px; font-size: 1rem; }
+        .ticket-box { background: #f0fdf4; border: 2px dashed #16a34a; padding: 16px; border-radius: 8px; text-align: center; display: none; margin-top: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
+        th { background: #f8fafc; }
+        input, select { width: 100%; padding: 8px; margin: 6px 0 12px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>SmartBus Dhaka — Realtime Cloud Ticketing</h1>
+    <div class="tabs">
+        <button class="active" onclick="switchTab('passenger', this)">Passenger Portal</button>
+        <button onclick="switchTab('operator', this)">Operator GPS Simulator</button>
+        <button onclick="switchTab('admin', this)">Admin Dashboard</button>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- 1. PASSENGER PORTAL -->
+    <div id="passenger" class="section active">
+        <div class="grid">
+            <div>
+                <div class="card">
+                    <h3>Live Bus Tracking (Dhaka)</h3>
+                    <div id="map"></div>
+                </div>
+                <div class="card">
+                    <h3>Active Buses & Live ETA</h3>
+                    <div id="bus-list">Loading buses...</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <h3>Select Seat — <span id="selected-bus-title">Choose a bus</span></h3>
+                    <p style="font-size:0.85rem; color:#555;">
+                        <span class="badge badge-pink">Pink = Women-Only Safe Zone</span>
+                        <span class="badge badge-green">Grey = General</span>
+                    </p>
+                    <div id="seat-grid" class="seat-grid"></div>
+
+                    <div id="ticket-box" class="ticket-box">
+                        <h4>Digital QR Boarding Pass</h4>
+                        <div id="qrcode" style="display:flex; justify-content:center; margin:10px 0;"></div>
+                        <p id="ticket-details" style="margin:6px 0; font-weight:600;"></p>
+                    </div>
+                </div>
+
+                <div class="card" style="border-left: 5px solid #dc2626;">
+                    <h3>Women's Safety & SOS Panel</h3>
+                    <p style="font-size:0.85rem; margin:0 0 8px;">Verified Conductor: <strong id="conductor-info">Select a bus</strong></p>
+                    <button class="btn btn-danger" onclick="triggerSOS()">TRIGGER EMERGENCY SOS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. OPERATOR GPS SIMULATOR -->
+    <div id="operator" class="section">
+        <div class="card" style="max-width:520px; margin:auto;">
+            <h3>Operator GPS & ETA Simulator</h3>
+            <p style="font-size:0.85rem; color:#555;">Push live coordinates to update the passenger map in real time.</p>
+            <label>Select Bus</label>
+            <select id="op-bus-id">
+                <option value="1">Bus 1 — Uttara to Motijheel (DHAKA-METRO-BA-11-4520)</option>
+                <option value="2">Bus 2 — Mirpur 10 to Farmgate (DHAKA-METRO-BA-14-8891)</option>
+            </select>
+            <label>Latitude (e.g., 23.7509 for Farmgate)</label>
+            <input type="number" step="0.0001" id="op-lat" value="23.7509">
+            <label>Longitude (e.g., 90.3935 for Farmgate)</label>
+            <input type="number" step="0.0001" id="op-lng" value="90.3935">
+            <label>Updated ETA (Minutes)</label>
+            <input type="number" id="op-eta" value="4">
+            <button class="btn btn-primary" onclick="updateGPS()">Push Live GPS Update</button>
+        </div>
+    </div>
+
+    <!-- 3. ADMIN DASHBOARD -->
+    <div id="admin" class="section">
+        <div class="card">
+            <h3>Recent Seat Reservations</h3>
+            <table>
+                <thead>
+                    <tr><th>QR Code</th><th>Passenger</th><th>Bus</th><th>Seat</th><th>Fare (BDT)</th><th>Time</th></tr>
+                </thead>
+                <tbody id="admin-reservations"></tbody>
+            </table>
+        </div>
+        <div class="card">
+            <h3 style="color:#dc2626;">Live SOS Safety Alerts</h3>
+            <table>
+                <thead>
+                    <tr><th>Passenger</th><th>Phone</th><th>Bus</th><th>Location (Lat, Lng)</th><th>Message</th><th>Time</th></tr>
+                </thead>
+                <tbody id="admin-sos"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Leaflet Map JS & QR Code JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
