@@ -125,3 +125,11 @@ smartbus-dhaka/
 | Passenger | `passenger@smartbus.com` | `123456` |
 | Operator | `operator@smartbus.com` | `123456` |
 | Admin | `admin@smartbus.com` | `123456` |
+
+
+## AWS Cloud Migration Architecture
+SmartBus Dhaka is deployed on AWS (`eu-north-1`) using a multi-tier, high-availability VPC architecture:
+- **VPC & Subnets:** Custom VPC (`192.168.0.0/24`) segmented into two public subnets (`192.168.0.0/26`, `192.168.0.64/26`) and two private subnets (`192.168.0.128/26`, `192.168.0.192/26`) across two Availability Zones.
+- **Web Tier (Public):** Apache + PHP 8.6 EC2 instances managed by an Auto Scaling Group and Launch Template (`aws/user-data.sh`) behind an Application Load Balancer.
+- **Database Tier (Private):** MariaDB 10.5 hosted on an isolated EC2 instance in `Private-a` (`192.168.0.167`) with no public IP, outbound package updates routed via NAT Gateway, and inbound port `3306`/`22` restricted solely to the Public Web Security Group.
+- **Layered Security:** Custom Network ACL (`finalassignment-monem-NACL`) attached across all four subnets alongside tier-specific Security Groups.
